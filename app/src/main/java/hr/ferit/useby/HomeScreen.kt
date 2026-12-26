@@ -9,11 +9,11 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 
 data class FoodItem(
-    val emoji: String,
     val name: String,
     val category: String,
     val expiry: String,
@@ -26,122 +26,112 @@ fun HomeScreen(
     onAddClick: () -> Unit = {}
 ) {
     val foodItems = listOf(
-        FoodItem("🥛", "Mlijeko", "Mliječni proizvodi", "Za 2 dana", true),
-        FoodItem("🥑", "Avokado", "Voće i povrće", "Za 3 dana", true),
+        FoodItem("Mlijeko", "Mliječni proizvodi", "Za 2 dana", true),
+        FoodItem("Avokado", "Voće i povrće", "Za 3 dana", true)
     )
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),
         contentPadding = PaddingValues(
-            start = 20.dp,
-            end = 20.dp,
-            top = 24.dp,
-            bottom = 100.dp
+            horizontal = 20.dp,
+            vertical = 24.dp
         ),
-        verticalArrangement = Arrangement.spacedBy(24.dp)
+        verticalArrangement = Arrangement.spacedBy(22.dp)
     ) {
 
         item {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+            Column(
+                verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Column {
-                    Text(
-                        text = "UseBy",
-                        style = MaterialTheme.typography.headlineLarge,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.primary
-                    )
-                    Text(
-                        text = "Pametnije čuvanje hrane 🌿",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
+                Text(
+                    text = "UseBy",
+                    style = MaterialTheme.typography.displayMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.primary
+                )
 
                 Surface(
-                    shape = RoundedCornerShape(50.dp),
-                    color = MaterialTheme.colorScheme.secondaryContainer
+                    color = MaterialTheme.colorScheme.secondaryContainer,
+                    shape = RoundedCornerShape(50.dp)
                 ) {
                     Text(
-                        text = "🥑",
-                        modifier = Modifier.padding(12.dp),
-                        style = MaterialTheme.typography.titleLarge
+                        text = "PAMETNIJE ČUVANJE HRANE",
+                        modifier = Modifier.padding(
+                            horizontal = 12.dp,
+                            vertical = 6.dp
+                        ),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.primary
                     )
                 }
             }
         }
 
         item {
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(
-                    text = "Bok!",
-                    style = MaterialTheme.typography.headlineMedium,
-                    fontWeight = FontWeight.Bold
-                )
-                Text(
-                    text = "Prati svoje namirnice i iskoristi ih na vrijeme.",
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-        }
-
-        item {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(
-                    text = "Pregled namirnica",
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold
-                )
-
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    SummaryCard(
-                        number = "12",
-                        title = "Ukupno",
-                        modifier = Modifier.weight(1f),
-                        color = MaterialTheme.colorScheme.secondaryContainer
-                    )
-
-                    SummaryCard(
-                        number = "3",
-                        title = "Uskoro istječe",
-                        modifier = Modifier.weight(1f),
-                        color = MaterialTheme.colorScheme.tertiaryContainer
-                    )
-
-                    SummaryCard(
-                        number = "1",
-                        title = "Isteklo",
-                        modifier = Modifier.weight(1f),
-                        color = MaterialTheme.colorScheme.errorContainer
-                    )
-                }
-            }
-        }
-
-        item {
-            Row(
+            Card(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+                shape = RoundedCornerShape(22.dp),
+                colors = CardDefaults.cardColors(
+                    containerColor = MaterialTheme.colorScheme.surfaceContainer
+                ),
+                elevation = CardDefaults.cardElevation(
+                    defaultElevation = 2.dp
+                )
             ) {
-                Text(
-                    text = "Uskoro istječe",
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold
-                )
+                Column(
+                    modifier = Modifier.padding(18.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp)
+                ) {
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(
+                            text = "Pregled namirnica",
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.Bold
+                        )
 
-                Text(
-                    text = "Pogledaj sve",
-                    color = MaterialTheme.colorScheme.primary,
-                    style = MaterialTheme.typography.labelLarge
-                )
+                        Text(
+                            text = "Trenutno stanje tvoje kuhinje",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+
+                    HorizontalDivider(
+                        color = MaterialTheme.colorScheme.outlineVariant
+                    )
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        StatisticItem(
+                            number = "12",
+                            title = "Ukupno",
+                            numberColor = MaterialTheme.colorScheme.primary
+                        )
+
+                        StatisticItem(
+                            number = "3",
+                            title = "Uskoro istječe",
+                            numberColor = MaterialTheme.colorScheme.onTertiaryContainer
+                        )
+
+                        StatisticItem(
+                            number = "1",
+                            title = "Isteklo",
+                            numberColor = MaterialTheme.colorScheme.error
+                        )
+                    }
+                }
             }
+        }
+
+        item {
+            Text(
+                text = "Uskoro istječe",
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold
+            )
         }
 
         items(foodItems) { food ->
@@ -157,7 +147,7 @@ fun HomeScreen(
                 shape = RoundedCornerShape(16.dp)
             ) {
                 Text(
-                    text = "+  Dodaj namirnicu",
+                    text = "+   Dodaj namirnicu",
                     style = MaterialTheme.typography.titleMedium
                 )
             }
@@ -166,49 +156,15 @@ fun HomeScreen(
 }
 
 @Composable
-fun SummaryCard(
-    number: String,
-    title: String,
-    modifier: Modifier = Modifier,
-    color: androidx.compose.ui.graphics.Color
-) {
-    Card(
-        modifier = modifier.height(112.dp),
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = color)
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(12.dp),
-            verticalArrangement = Arrangement.Center
-        ) {
-            Text(
-                text = number,
-                style = MaterialTheme.typography.headlineMedium,
-                fontWeight = FontWeight.Bold
-            )
-
-            Spacer(modifier = Modifier.height(5.dp))
-
-            Text(
-                text = title,
-                style = MaterialTheme.typography.labelMedium
-            )
-        }
-    }
-}
-
-@Composable
 fun FoodCard(food: FoodItem) {
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp),
+        shape = RoundedCornerShape(18.dp),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surface
         ),
         elevation = CardDefaults.cardElevation(
-            defaultElevation = 2.dp
+            defaultElevation = 1.dp
         )
     ) {
         Row(
@@ -217,27 +173,16 @@ fun FoodCard(food: FoodItem) {
                 .padding(16.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Surface(
-                shape = RoundedCornerShape(14.dp),
-                color = MaterialTheme.colorScheme.secondaryContainer
-            ) {
-                Text(
-                    text = food.emoji,
-                    modifier = Modifier.padding(12.dp),
-                    style = MaterialTheme.typography.headlineSmall
-                )
-            }
-
-            Spacer(modifier = Modifier.width(14.dp))
-
             Column(
-                modifier = Modifier.weight(1f)
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 Text(
                     text = food.name,
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold
                 )
+
                 Text(
                     text = food.category,
                     style = MaterialTheme.typography.bodySmall,
@@ -246,9 +191,9 @@ fun FoodCard(food: FoodItem) {
             }
 
             Surface(
-                shape = RoundedCornerShape(12.dp),
+                shape = RoundedCornerShape(10.dp),
                 color = if (food.urgent)
-                    MaterialTheme.colorScheme.tertiaryContainer
+                    Color(0xFFF4E7C9)
                 else
                     MaterialTheme.colorScheme.secondaryContainer
             ) {
@@ -262,5 +207,30 @@ fun FoodCard(food: FoodItem) {
                 )
             }
         }
+    }
+}
+
+@Composable
+fun StatisticItem(
+    number: String,
+    title: String,
+    numberColor: Color
+) {
+    Column(
+        verticalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        Text(
+            text = number,
+            style = MaterialTheme.typography.headlineLarge,
+            fontWeight = FontWeight.Bold,
+            color = numberColor
+        )
+
+        Text(
+            text = title,
+            style = MaterialTheme.typography.bodyMedium,
+            fontWeight = FontWeight.Medium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
     }
 }

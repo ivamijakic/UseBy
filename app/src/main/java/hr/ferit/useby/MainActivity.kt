@@ -1,5 +1,4 @@
 
-
 package hr.ferit.useby
 
 import android.os.Bundle
