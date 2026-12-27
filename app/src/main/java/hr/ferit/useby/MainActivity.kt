@@ -73,8 +73,7 @@ fun UseByApp() {
                 modifier = Modifier.padding(innerPadding)
             )
 
-            1 -> Text(
-                text = "Moje namirnice",
+            1 -> InventoryScreen(
                 modifier = Modifier.padding(innerPadding)
             )
 
