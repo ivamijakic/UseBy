@@ -12,6 +12,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.clickable
 
 data class FoodItem(
     val name: String,
@@ -23,7 +24,10 @@ data class FoodItem(
 @Composable
 fun HomeScreen(
     modifier: Modifier = Modifier,
-    onAddClick: () -> Unit = {}
+    onAddClick: () -> Unit = {},
+    onTotalClick: () -> Unit = {},
+    onSoonClick: () -> Unit = {},
+    onExpiredClick: () -> Unit = {}
 ) {
     val foodItems = listOf(
         FoodItem("Mlijeko", "Mliječni proizvodi", "Za 2 dana", true),
@@ -104,23 +108,31 @@ fun HomeScreen(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
-                        StatisticItem(
-                            number = "12",
-                            title = "Ukupno",
-                            numberColor = MaterialTheme.colorScheme.primary
-                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            StatisticItem(
+                                number = "12",
+                                title = "Ukupno",
+                                numberColor = MaterialTheme.colorScheme.primary,
+                                onClick = onTotalClick
+                            )
 
-                        StatisticItem(
-                            number = "3",
-                            title = "Uskoro istječe",
-                            numberColor = MaterialTheme.colorScheme.onTertiaryContainer
-                        )
+                            StatisticItem(
+                                number = "3",
+                                title = "Uskoro istječe",
+                                numberColor = MaterialTheme.colorScheme.onTertiaryContainer,
+                                onClick = onSoonClick
+                            )
 
-                        StatisticItem(
-                            number = "1",
-                            title = "Isteklo",
-                            numberColor = MaterialTheme.colorScheme.error
-                        )
+                            StatisticItem(
+                                number = "1",
+                                title = "Isteklo",
+                                numberColor = MaterialTheme.colorScheme.error,
+                                onClick = onExpiredClick
+                            )
+                        }
                     }
                 }
             }
@@ -214,9 +226,13 @@ fun FoodCard(food: FoodItem) {
 fun StatisticItem(
     number: String,
     title: String,
-    numberColor: Color
+    numberColor: Color,
+    onClick: () -> Unit
 ) {
     Column(
+        modifier = Modifier.clickable {
+            onClick()
+        },
         verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
         Text(

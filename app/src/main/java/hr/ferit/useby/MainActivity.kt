@@ -43,7 +43,13 @@ fun UseByApp() {
         NavigationItem("Postavke", Icons.Default.Settings)
     )
 
-    var selectedItem by remember { mutableIntStateOf(0) }
+    var selectedItem by remember {
+        mutableIntStateOf(0)
+    }
+
+    var selectedExpiryFilter by remember {
+        mutableStateOf("Sve")
+    }
 
     Scaffold(
         bottomBar = {
@@ -52,7 +58,13 @@ fun UseByApp() {
 
                     NavigationBarItem(
                         selected = selectedItem == index,
-                        onClick = { selectedItem = index },
+                        onClick = {
+                            selectedItem = index
+
+                            if (index == 1) {
+                                selectedExpiryFilter = "Sve"
+                            }
+                        },
                         icon = {
                             Icon(
                                 imageVector = item.icon,
@@ -69,12 +81,26 @@ fun UseByApp() {
     ) { innerPadding ->
 
         when (selectedItem) {
+
             0 -> HomeScreen(
-                modifier = Modifier.padding(innerPadding)
+                modifier = Modifier.padding(innerPadding),
+                onTotalClick = {
+                    selectedExpiryFilter = "Sve"
+                    selectedItem = 1
+                },
+                onSoonClick = {
+                    selectedExpiryFilter = "Uskoro istječe"
+                    selectedItem = 1
+                },
+                onExpiredClick = {
+                    selectedExpiryFilter = "Isteklo"
+                    selectedItem = 1
+                }
             )
 
             1 -> InventoryScreen(
-                modifier = Modifier.padding(innerPadding)
+                modifier = Modifier.padding(innerPadding),
+                initialFilter = selectedExpiryFilter
             )
 
             2 -> Text(

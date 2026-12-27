@@ -28,7 +28,8 @@ data class InventoryFoodItem(
 @Composable
 fun InventoryScreen(
     modifier: Modifier = Modifier,
-    onAddClick: () -> Unit = {}
+    onAddClick: () -> Unit = {},
+    initialFilter: String = "Sve"
 ) {
     val foodItems = listOf(
         InventoryFoodItem(
@@ -57,10 +58,20 @@ fun InventoryScreen(
         "Ostalo"
     )
 
-    var searchText by remember { mutableStateOf("") }
-    var selectedCategory by remember { mutableStateOf("Sve") }
+    var searchText by remember(initialFilter) {
+        mutableStateOf("")
+    }
+
+    var selectedCategory by remember(initialFilter) {
+        mutableStateOf("Sve")
+    }
+
+    var selectedExpiryFilter by remember(initialFilter) {
+        mutableStateOf(initialFilter)
+    }
 
     val filteredItems = foodItems.filter { food ->
+
         val matchesSearch = food.name.contains(
             searchText,
             ignoreCase = true
@@ -70,7 +81,13 @@ fun InventoryScreen(
             selectedCategory == "Sve" ||
                     food.category == selectedCategory
 
-        matchesSearch && matchesCategory
+        val matchesExpiry = when (selectedExpiryFilter) {
+            "Uskoro istječe" -> food.status == "soon"
+            "Isteklo" -> food.status == "expired"
+            else -> true
+        }
+
+        matchesSearch && matchesCategory && matchesExpiry
     }
 
     Box(
@@ -146,6 +163,30 @@ fun InventoryScreen(
                                 ),
                                 border = null
                             )
+                        }
+                    }
+                }
+
+                item {
+                    if (selectedExpiryFilter != "Sve") {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = selectedExpiryFilter,
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.SemiBold
+                            )
+
+                            TextButton(
+                                onClick = {
+                                    selectedExpiryFilter = "Sve"
+                                }
+                            ) {
+                                Text("Prikaži sve")
+                            }
                         }
                     }
                 }
