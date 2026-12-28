@@ -26,6 +26,13 @@ import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.temporal.ChronoUnit
+import androidx.lifecycle.ViewModelProvider
+import androidx.compose.runtime.collectAsState
+import hr.ferit.useby.data.FoodRepository
+import hr.ferit.useby.data.database.FoodDatabase
+import hr.ferit.useby.ui.viewmodel.FoodViewModel
+import hr.ferit.useby.ui.viewmodel.FoodViewModelFactory
+import hr.ferit.useby.data.database.FoodEntity
 
 data class NavigationItem(
     val title: String,
@@ -37,9 +44,18 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
 
+        val database = FoodDatabase.getDatabase(applicationContext)
+        val repository = FoodRepository(database.foodDao())
+        val factory = FoodViewModelFactory(repository)
+
+        val foodViewModel = ViewModelProvider(
+            this,
+            factory
+        )[FoodViewModel::class.java]
+
         setContent {
             AppTheme {
-                UseByApp()
+                UseByApp(foodViewModel)
             }
         }
     }
@@ -77,7 +93,10 @@ fun calculateExpiryInfo(dateText: String): Pair<String, String>? {
 }
 
 @Composable
-fun UseByApp() {
+fun UseByApp(
+    foodViewModel: FoodViewModel
+) {
+    val databaseFoodItems by foodViewModel.allFoodItems.collectAsState()
 
     val navigationItems = listOf(
         NavigationItem("Home", Icons.Default.Home),
@@ -105,26 +124,15 @@ fun UseByApp() {
     var foodQuantity by remember { mutableStateOf("") }
     var foodExpiry by remember { mutableStateOf("") }
 
-    var foodItems by remember {
-        mutableStateOf(
-            listOf(
-                InventoryFoodItem(
-                    "Mlijeko", "Mliječni proizvodi",
-                    "1 l", "Za 2 dana", "soon"
-                ),
-                InventoryFoodItem(
-                    "Avokado", "Voće i povrće",
-                    "2 kom", "Za 3 dana", "normal"
-                ),
-                InventoryFoodItem(
-                    "Jogurt", "Mliječni proizvodi",
-                    "4 kom", "Za 5 dana", "normal"
-                ),
-                InventoryFoodItem(
-                    "Piletina", "Meso",
-                    "500 g", "Isteklo", "expired"
-                )
-            )
+    val foodItems = databaseFoodItems.map { food ->
+        val expiryInfo = calculateExpiryInfo(food.expiryDate)
+
+        InventoryFoodItem(
+            name = food.name,
+            category = food.category,
+            quantity = food.quantity,
+            expiry = expiryInfo?.first ?: food.expiryDate,
+            status = expiryInfo?.second ?: "normal"
         )
     }
 
@@ -299,21 +307,20 @@ fun UseByApp() {
 
                                 if (expiryInfo != null) {
 
-                                    val newFood = InventoryFoodItem(
+                                    val newFood = FoodEntity(
                                         name = foodName.trim(),
                                         category = foodCategory,
                                         quantity = foodQuantity.trim(),
-                                        expiry = expiryInfo.first,
+                                        expiryDate = foodExpiry,
                                         status = expiryInfo.second
                                     )
 
-                                    foodItems = foodItems + newFood
+                                    foodViewModel.insertFood(newFood)
 
                                     foodName = ""
                                     foodCategory = "Ostalo"
                                     foodQuantity = ""
                                     foodExpiry = ""
-
                                     showAddDialog = false
                                 }
                             }
