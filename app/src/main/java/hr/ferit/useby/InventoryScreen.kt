@@ -29,26 +29,9 @@ data class InventoryFoodItem(
 fun InventoryScreen(
     modifier: Modifier = Modifier,
     onAddClick: () -> Unit = {},
-    initialFilter: String = "Sve"
+    initialFilter: String = "Sve",
+    foodItems: List<InventoryFoodItem>
 ) {
-    val foodItems = listOf(
-        InventoryFoodItem(
-            "Mlijeko", "Mliječni proizvodi",
-            "1 l", "Za 2 dana", "soon"
-        ),
-        InventoryFoodItem(
-            "Avokado", "Voće i povrće",
-            "2 kom", "Za 3 dana", "normal"
-        ),
-        InventoryFoodItem(
-            "Jogurt", "Mliječni proizvodi",
-            "4 kom", "Za 5 dana", "normal"
-        ),
-        InventoryFoodItem(
-            "Piletina", "Meso",
-            "500 g", "Isteklo", "expired"
-        )
-    )
 
     val categories = listOf(
         "Sve",

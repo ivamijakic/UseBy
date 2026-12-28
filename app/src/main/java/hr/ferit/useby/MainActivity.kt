@@ -5,6 +5,10 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Home
@@ -14,7 +18,14 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.unit.dp
 import hr.ferit.useby.ui.theme.AppTheme
+import androidx.compose.material.icons.filled.ArrowDropDown
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.time.temporal.ChronoUnit
 
 data class NavigationItem(
     val title: String,
@@ -34,6 +45,37 @@ class MainActivity : ComponentActivity() {
     }
 }
 
+fun calculateExpiryInfo(dateText: String): Pair<String, String>? {
+    return try {
+        val formatter = DateTimeFormatter.ofPattern("dd.MM.yyyy.")
+        val expiryDate = LocalDate.parse(dateText.trim(), formatter)
+        val today = LocalDate.now()
+
+        val daysLeft = ChronoUnit.DAYS.between(
+            today,
+            expiryDate
+        )
+
+        val expiryText = when {
+            daysLeft < 0 -> "Isteklo"
+            daysLeft == 0L -> "Istječe danas"
+            daysLeft == 1L -> "Za 1 dan"
+            else -> "Za $daysLeft dana"
+        }
+
+        val status = when {
+            daysLeft < 0 -> "expired"
+            daysLeft <= 3 -> "soon"
+            else -> "normal"
+        }
+
+        Pair(expiryText, status)
+
+    } catch (e: Exception) {
+        null
+    }
+}
+
 @Composable
 fun UseByApp() {
 
@@ -49,6 +91,41 @@ fun UseByApp() {
 
     var selectedExpiryFilter by remember {
         mutableStateOf("Sve")
+    }
+
+    var showAddDialog by remember {
+        mutableStateOf(false) }
+
+    var showDatePicker by remember {
+        mutableStateOf(false)
+    }
+
+    var foodName by remember { mutableStateOf("") }
+    var foodCategory by remember { mutableStateOf("Ostalo") }
+    var foodQuantity by remember { mutableStateOf("") }
+    var foodExpiry by remember { mutableStateOf("") }
+
+    var foodItems by remember {
+        mutableStateOf(
+            listOf(
+                InventoryFoodItem(
+                    "Mlijeko", "Mliječni proizvodi",
+                    "1 l", "Za 2 dana", "soon"
+                ),
+                InventoryFoodItem(
+                    "Avokado", "Voće i povrće",
+                    "2 kom", "Za 3 dana", "normal"
+                ),
+                InventoryFoodItem(
+                    "Jogurt", "Mliječni proizvodi",
+                    "4 kom", "Za 5 dana", "normal"
+                ),
+                InventoryFoodItem(
+                    "Piletina", "Meso",
+                    "500 g", "Isteklo", "expired"
+                )
+            )
+        )
     }
 
     Scaffold(
@@ -84,6 +161,7 @@ fun UseByApp() {
 
             0 -> HomeScreen(
                 modifier = Modifier.padding(innerPadding),
+                foodItems = foodItems,
                 onTotalClick = {
                     selectedExpiryFilter = "Sve"
                     selectedItem = 1
@@ -95,18 +173,207 @@ fun UseByApp() {
                 onExpiredClick = {
                     selectedExpiryFilter = "Isteklo"
                     selectedItem = 1
-                }
+                },
+                onAddClick = {
+                    showAddDialog = true
+                },
+
+
             )
 
             1 -> InventoryScreen(
                 modifier = Modifier.padding(innerPadding),
-                initialFilter = selectedExpiryFilter
+                initialFilter = selectedExpiryFilter,
+                foodItems = foodItems,
+                onAddClick = {
+                    showAddDialog = true
+                }
             )
 
             2 -> Text(
                 text = "Postavke",
                 modifier = Modifier.padding(innerPadding)
             )
+        }
+        if (showAddDialog) {
+            AlertDialog(
+                onDismissRequest = {
+                    showAddDialog = false
+                },
+                title = {
+                    Text("Dodaj namirnicu")
+                },
+                text = {
+                    Column(
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        OutlinedTextField(
+                            value = foodName,
+                            onValueChange = { foodName = it },
+                            label = { Text("Naziv namirnice") },
+                            singleLine = true
+                        )
+
+                        var categoryExpanded by remember {
+                            mutableStateOf(false)
+                        }
+
+                        Box {
+                            OutlinedTextField(
+                                value = foodCategory,
+                                onValueChange = {},
+                                readOnly = true,
+                                label = { Text("Kategorija") },
+                                trailingIcon = {
+                                    IconButton(
+                                        onClick = {
+                                            categoryExpanded = !categoryExpanded
+                                        }
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Default.ArrowDropDown,
+                                            contentDescription = "Odaberi kategoriju"
+                                        )
+                                    }
+                                },
+                                modifier = Modifier.fillMaxWidth(),
+                                singleLine = true
+                            )
+
+                            DropdownMenu(
+                                expanded = categoryExpanded,
+                                onDismissRequest = {
+                                    categoryExpanded = false
+                                }
+                            ) {
+                                listOf(
+                                    "Mliječni proizvodi",
+                                    "Voće i povrće",
+                                    "Meso",
+                                    "Ostalo"
+                                ).forEach { category ->
+                                    DropdownMenuItem(
+                                        text = { Text(category) },
+                                        onClick = {
+                                            foodCategory = category
+                                            categoryExpanded = false
+                                        }
+                                    )
+                                }
+                            }
+                        }
+
+                        OutlinedTextField(
+                            value = foodQuantity,
+                            onValueChange = { foodQuantity = it },
+                            label = { Text("Količina (npr. 2 kom, 1 l)") },
+                            singleLine = true
+                        )
+
+                        OutlinedTextField(
+                            value = foodExpiry,
+                            onValueChange = {},
+                            readOnly = true,
+                            label = { Text("Datum isteka") },
+                            placeholder = { Text("Odaberi datum") },
+                            trailingIcon = {
+                                TextButton(
+                                    onClick = {
+                                        showDatePicker = true
+                                    }
+                                ) {
+                                    Text("Kalendar")
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                            singleLine = true
+                        )
+                    }
+                },
+                confirmButton = {
+                    TextButton(
+                        onClick = {
+                            if (foodName.isNotBlank()) {
+
+                                val expiryInfo = calculateExpiryInfo(foodExpiry)
+
+                                if (expiryInfo != null) {
+
+                                    val newFood = InventoryFoodItem(
+                                        name = foodName.trim(),
+                                        category = foodCategory,
+                                        quantity = foodQuantity.trim(),
+                                        expiry = expiryInfo.first,
+                                        status = expiryInfo.second
+                                    )
+
+                                    foodItems = foodItems + newFood
+
+                                    foodName = ""
+                                    foodCategory = "Ostalo"
+                                    foodQuantity = ""
+                                    foodExpiry = ""
+
+                                    showAddDialog = false
+                                }
+                            }
+                        }
+                    ) {
+                        Text("Spremi")
+                    }
+                },
+                dismissButton = {
+                    TextButton(
+                        onClick = {
+                            showAddDialog = false
+                        }
+                    ) {
+                        Text("Odustani")
+                    }
+                }
+            )
+        }
+        if (showDatePicker) {
+            val datePickerState = rememberDatePickerState()
+
+            DatePickerDialog(
+                onDismissRequest = {
+                    showDatePicker = false
+                },
+                confirmButton = {
+                    TextButton(
+                        onClick = {
+                            datePickerState.selectedDateMillis?.let { millis ->
+                                val selectedDate = Instant
+                                    .ofEpochMilli(millis)
+                                    .atZone(ZoneId.of("UTC"))
+                                    .toLocalDate()
+
+                                val formatter = DateTimeFormatter.ofPattern(
+                                    "dd.MM.yyyy."
+                                )
+
+                                foodExpiry = selectedDate.format(formatter)
+                            }
+
+                            showDatePicker = false
+                        }
+                    ) {
+                        Text("Potvrdi")
+                    }
+                },
+                dismissButton = {
+                    TextButton(
+                        onClick = {
+                            showDatePicker = false
+                        }
+                    ) {
+                        Text("Odustani")
+                    }
+                }
+            ) {
+                DatePicker(state = datePickerState)
+            }
         }
     }
 }

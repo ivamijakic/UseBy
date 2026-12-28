@@ -14,12 +14,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.clickable
 
-data class FoodItem(
-    val name: String,
-    val category: String,
-    val expiry: String,
-    val urgent: Boolean
-)
 
 @Composable
 fun HomeScreen(
@@ -27,12 +21,22 @@ fun HomeScreen(
     onAddClick: () -> Unit = {},
     onTotalClick: () -> Unit = {},
     onSoonClick: () -> Unit = {},
-    onExpiredClick: () -> Unit = {}
+    onExpiredClick: () -> Unit = {},
+    foodItems: List<InventoryFoodItem>
 ) {
-    val foodItems = listOf(
-        FoodItem("Mlijeko", "Mliječni proizvodi", "Za 2 dana", true),
-        FoodItem("Avokado", "Voće i povrće", "Za 3 dana", true)
-    )
+    val totalCount = foodItems.size
+
+    val soonCount = foodItems.count {
+        it.status == "soon"
+    }
+
+    val expiredCount = foodItems.count {
+        it.status == "expired"
+    }
+
+    val upcomingItems = foodItems.filter {
+        it.status == "soon"
+    }
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),
@@ -113,21 +117,21 @@ fun HomeScreen(
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
                             StatisticItem(
-                                number = "12",
+                                number = totalCount.toString(),
                                 title = "Ukupno",
                                 numberColor = MaterialTheme.colorScheme.primary,
                                 onClick = onTotalClick
                             )
 
                             StatisticItem(
-                                number = "3",
+                                number = soonCount.toString(),
                                 title = "Uskoro istječe",
                                 numberColor = MaterialTheme.colorScheme.onTertiaryContainer,
                                 onClick = onSoonClick
                             )
 
                             StatisticItem(
-                                number = "1",
+                                number = expiredCount.toString(),
                                 title = "Isteklo",
                                 numberColor = MaterialTheme.colorScheme.error,
                                 onClick = onExpiredClick
@@ -146,8 +150,11 @@ fun HomeScreen(
             )
         }
 
-        items(foodItems) { food ->
-            FoodCard(food)
+        items(
+            items = upcomingItems,
+            key = { it.name }
+        ) { food ->
+            InventoryFoodCard(food = food)
         }
 
         item {
@@ -161,61 +168,6 @@ fun HomeScreen(
                 Text(
                     text = "+   Dodaj namirnicu",
                     style = MaterialTheme.typography.titleMedium
-                )
-            }
-        }
-    }
-}
-
-@Composable
-fun FoodCard(food: FoodItem) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surface
-        ),
-        elevation = CardDefaults.cardElevation(
-            defaultElevation = 1.dp
-        )
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(4.dp)
-            ) {
-                Text(
-                    text = food.name,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold
-                )
-
-                Text(
-                    text = food.category,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-
-            Surface(
-                shape = RoundedCornerShape(10.dp),
-                color = if (food.urgent)
-                    Color(0xFFF4E7C9)
-                else
-                    MaterialTheme.colorScheme.secondaryContainer
-            ) {
-                Text(
-                    text = food.expiry,
-                    modifier = Modifier.padding(
-                        horizontal = 10.dp,
-                        vertical = 8.dp
-                    ),
-                    style = MaterialTheme.typography.labelMedium
                 )
             }
         }
