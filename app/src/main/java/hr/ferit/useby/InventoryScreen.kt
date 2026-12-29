@@ -9,6 +9,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -16,8 +17,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import hr.ferit.useby.data.database.FoodEntity
+import androidx.compose.foundation.clickable
 
 data class InventoryFoodItem(
+    val id: Int,
     val name: String,
     val category: String,
     val quantity: String,
@@ -29,6 +33,8 @@ data class InventoryFoodItem(
 fun InventoryScreen(
     modifier: Modifier = Modifier,
     onAddClick: () -> Unit = {},
+    onDeleteClick: (Int) -> Unit = {},
+    onEditClick: (InventoryFoodItem) -> Unit = {},
     initialFilter: String = "Sve",
     foodItems: List<InventoryFoodItem>
 ) {
@@ -176,9 +182,17 @@ fun InventoryScreen(
 
                 items(
                     items = filteredItems,
-                    key = { it.name }
+                    key = { it.id }
                 ) { food ->
-                    InventoryFoodCard(food)
+                    InventoryFoodCard(
+                        food = food,
+                        onDeleteClick = {
+                            onDeleteClick(food.id)
+                        },
+                        onEditClick = {
+                            onEditClick(food)
+                        }
+                    )
                 }
 
                 if (filteredItems.isEmpty()) {
@@ -218,7 +232,12 @@ fun InventoryScreen(
 }
 
 @Composable
-fun InventoryFoodCard(food: InventoryFoodItem) {
+fun InventoryFoodCard(
+    food: InventoryFoodItem,
+    onDeleteClick: () -> Unit = {},
+    onEditClick: () -> Unit = {}
+)
+{
 
     val badgeColor = when (food.status) {
         "soon" -> MaterialTheme.colorScheme.tertiaryContainer
@@ -233,7 +252,7 @@ fun InventoryFoodCard(food: InventoryFoodItem) {
     }
 
     Card(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().clickable{onEditClick()},
         shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainer
@@ -278,6 +297,15 @@ fun InventoryFoodCard(food: InventoryFoodItem) {
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.SemiBold,
                     color = badgeTextColor
+                )
+            }
+            IconButton(
+                onClick = onDeleteClick
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Delete,
+                    contentDescription = "Obriši namirnicu",
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         }

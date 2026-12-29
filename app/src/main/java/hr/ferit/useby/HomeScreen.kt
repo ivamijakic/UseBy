@@ -22,6 +22,7 @@ fun HomeScreen(
     onTotalClick: () -> Unit = {},
     onSoonClick: () -> Unit = {},
     onExpiredClick: () -> Unit = {},
+    onEditClick: (InventoryFoodItem) -> Unit = {},
     foodItems: List<InventoryFoodItem>
 ) {
     val totalCount = foodItems.size
@@ -152,9 +153,14 @@ fun HomeScreen(
 
         items(
             items = upcomingItems,
-            key = { it.name }
+            key = { it.id }
         ) { food ->
-            InventoryFoodCard(food = food)
+            InventoryFoodCard(
+                food = food,
+                onEditClick = {
+                    onEditClick(food)
+                }
+            )
         }
 
         item {

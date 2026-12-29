@@ -119,6 +119,22 @@ fun UseByApp(
         mutableStateOf(false)
     }
 
+    var showEditDialog by remember {
+        mutableStateOf(false)
+    }
+
+    var selectedFood by remember {
+        mutableStateOf<FoodEntity?>(null)
+    }
+
+    var showEditDatePicker by remember {
+        mutableStateOf(false)
+    }
+
+    var editExpiry by remember {
+        mutableStateOf("")
+    }
+
     var foodName by remember { mutableStateOf("") }
     var foodCategory by remember { mutableStateOf("Ostalo") }
     var foodQuantity by remember { mutableStateOf("") }
@@ -128,6 +144,7 @@ fun UseByApp(
         val expiryInfo = calculateExpiryInfo(food.expiryDate)
 
         InventoryFoodItem(
+            id = food.id,
             name = food.name,
             category = food.category,
             quantity = food.quantity,
@@ -185,7 +202,16 @@ fun UseByApp(
                 onAddClick = {
                     showAddDialog = true
                 },
+                onEditClick = { food ->
+                    selectedFood = databaseFoodItems.find {
+                        it.id == food.id
+                    }
 
+                    selectedFood?.let {
+                        editExpiry = it.expiryDate
+                        showEditDialog = true
+                    }
+                },
 
             )
 
@@ -195,6 +221,21 @@ fun UseByApp(
                 foodItems = foodItems,
                 onAddClick = {
                     showAddDialog = true
+                },
+                onDeleteClick = { foodId ->
+                    val foodToDelete = databaseFoodItems.find {
+                        it.id == foodId
+                    }
+
+                    foodToDelete?.let {
+                        foodViewModel.deleteFood(it)
+                    }
+                },
+                onEditClick = { food ->
+                    selectedFood = databaseFoodItems.find {
+                        it.id == food.id
+                    }
+                    showEditDialog = selectedFood != null
                 }
             )
 
@@ -340,6 +381,112 @@ fun UseByApp(
                 }
             )
         }
+
+        if (showEditDialog && selectedFood != null) {
+            val food = selectedFood!!
+
+            var editName by remember(food.id) {
+                mutableStateOf(food.name)
+            }
+
+            var editCategory by remember(food.id) {
+                mutableStateOf(food.category)
+            }
+
+            var editQuantity by remember(food.id) {
+                mutableStateOf(food.quantity)
+            }
+
+            AlertDialog(
+                onDismissRequest = {
+                    showEditDialog = false
+                    selectedFood = null
+                },
+                title = {
+                    Text("Uredi namirnicu")
+                },
+                text = {
+                    Column(
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        OutlinedTextField(
+                            value = editName,
+                            onValueChange = { editName = it },
+                            label = { Text("Naziv namirnice") },
+                            singleLine = true
+                        )
+
+                        OutlinedTextField(
+                            value = editCategory,
+                            onValueChange = { editCategory = it },
+                            label = { Text("Kategorija") },
+                            singleLine = true
+                        )
+
+                        OutlinedTextField(
+                            value = editQuantity,
+                            onValueChange = { editQuantity = it },
+                            label = { Text("Količina") },
+                            singleLine = true
+                        )
+
+                        OutlinedTextField(
+                            value = editExpiry,
+                            onValueChange = {},
+                            readOnly = true,
+                            label = { Text("Datum isteka") },
+                            placeholder = { Text("Odaberi datum") },
+                            trailingIcon = {
+                                TextButton(
+                                    onClick = {
+                                        showEditDatePicker = true
+                                    }
+                                ) {
+                                    Text("Kalendar")
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                            singleLine = true
+                        )
+                    }
+                },
+                confirmButton = {
+                    TextButton(
+                        onClick = {
+                            val expiryInfo = calculateExpiryInfo(editExpiry)
+
+                            if (editName.isNotBlank() && expiryInfo != null) {
+                                val updatedFood = food.copy(
+                                    name = editName.trim(),
+                                    category = editCategory,
+                                    quantity = editQuantity.trim(),
+                                    expiryDate = editExpiry,
+                                    status = expiryInfo.second
+                                )
+
+                                foodViewModel.updateFood(updatedFood)
+
+                                showEditDialog = false
+                                selectedFood = null
+                            }
+                        }
+                    ) {
+                        Text("Spremi promjene")
+                    }
+                },
+                dismissButton = {
+                    TextButton(
+                        onClick = {
+                            showEditDialog = false
+                            selectedFood = null
+                        }
+                    ) {
+                        Text("Odustani")
+                    }
+                }
+            )
+        }
+
         if (showDatePicker) {
             val datePickerState = rememberDatePickerState()
 
@@ -380,6 +527,49 @@ fun UseByApp(
                 }
             ) {
                 DatePicker(state = datePickerState)
+            }
+        }
+
+        if (showEditDatePicker) {
+            val editDatePickerState = rememberDatePickerState()
+
+            DatePickerDialog(
+                onDismissRequest = {
+                    showEditDatePicker = false
+                },
+                confirmButton = {
+                    TextButton(
+                        onClick = {
+                            editDatePickerState.selectedDateMillis?.let { millis ->
+                                val selectedDate = Instant
+                                    .ofEpochMilli(millis)
+                                    .atZone(ZoneId.of("UTC"))
+                                    .toLocalDate()
+
+                                val formatter = DateTimeFormatter.ofPattern(
+                                    "dd.MM.yyyy."
+                                )
+
+                                editExpiry = selectedDate.format(formatter)
+                            }
+
+                            showEditDatePicker = false
+                        }
+                    ) {
+                        Text("Potvrdi")
+                    }
+                },
+                dismissButton = {
+                    TextButton(
+                        onClick = {
+                            showEditDatePicker = false
+                        }
+                    ) {
+                        Text("Odustani")
+                    }
+                }
+            ) {
+                DatePicker(state = editDatePickerState)
             }
         }
     }
