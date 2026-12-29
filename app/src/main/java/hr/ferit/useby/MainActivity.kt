@@ -1,4 +1,3 @@
-
 package hr.ferit.useby
 
 import android.os.Bundle
@@ -104,36 +103,24 @@ fun UseByApp(
         NavigationItem("Postavke", Icons.Default.Settings)
     )
 
-    var selectedItem by remember {
-        mutableIntStateOf(0)
-    }
+    var selectedItem by remember { mutableIntStateOf(0) }
 
-    var selectedExpiryFilter by remember {
-        mutableStateOf("Sve")
-    }
+    var selectedExpiryFilter by remember { mutableStateOf("Sve") }
 
-    var showAddDialog by remember {
-        mutableStateOf(false) }
+    var showAddDialog by remember { mutableStateOf(false) }
 
-    var showDatePicker by remember {
-        mutableStateOf(false)
-    }
+    var showDatePicker by remember { mutableStateOf(false) }
 
-    var showEditDialog by remember {
-        mutableStateOf(false)
-    }
+    var showEditDialog by remember { mutableStateOf(false) }
 
-    var selectedFood by remember {
-        mutableStateOf<FoodEntity?>(null)
-    }
+    var selectedFood by remember { mutableStateOf<FoodEntity?>(null) }
 
-    var showEditDatePicker by remember {
-        mutableStateOf(false)
-    }
+    var showEditDatePicker by remember { mutableStateOf(false) }
 
-    var editExpiry by remember {
-        mutableStateOf("")
-    }
+    var editExpiry by remember { mutableStateOf("") }
+
+    var addError by remember { mutableStateOf("") }
+    var editError by remember { mutableStateOf("") }
 
     var foodName by remember { mutableStateOf("") }
     var foodCategory by remember { mutableStateOf("Ostalo") }
@@ -200,6 +187,7 @@ fun UseByApp(
                     selectedItem = 1
                 },
                 onAddClick = {
+                    addError = ""
                     showAddDialog = true
                 },
                 onEditClick = { food ->
@@ -209,17 +197,18 @@ fun UseByApp(
 
                     selectedFood?.let {
                         editExpiry = it.expiryDate
+                        editError = ""
                         showEditDialog = true
                     }
-                },
-
-            )
+                }
+                )
 
             1 -> InventoryScreen(
                 modifier = Modifier.padding(innerPadding),
                 initialFilter = selectedExpiryFilter,
                 foodItems = foodItems,
                 onAddClick = {
+                    addError = ""
                     showAddDialog = true
                 },
                 onDeleteClick = { foodId ->
@@ -235,7 +224,12 @@ fun UseByApp(
                     selectedFood = databaseFoodItems.find {
                         it.id == food.id
                     }
-                    showEditDialog = selectedFood != null
+
+                    selectedFood?.let {
+                        editExpiry = it.expiryDate
+                        editError = ""
+                        showEditDialog = true
+                    }
                 }
             )
 
@@ -247,6 +241,12 @@ fun UseByApp(
         if (showAddDialog) {
             AlertDialog(
                 onDismissRequest = {
+                    foodName = ""
+                    foodCategory = "Ostalo"
+                    foodQuantity = ""
+                    foodExpiry = ""
+                    addError = ""
+
                     showAddDialog = false
                 },
                 title = {
@@ -337,16 +337,38 @@ fun UseByApp(
                             modifier = Modifier.fillMaxWidth(),
                             singleLine = true
                         )
+
+                        if (addError.isNotEmpty()) {
+                            Text(
+                                text = addError,
+                                color = MaterialTheme.colorScheme.error,
+                                style = MaterialTheme.typography.bodySmall
+                            )
+                        }
                     }
                 },
                 confirmButton = {
                     TextButton(
                         onClick = {
-                            if (foodName.isNotBlank()) {
+                            when {
+                                foodName.isBlank() -> {
+                                    addError = "Unesi naziv namirnice."
+                                }
 
-                                val expiryInfo = calculateExpiryInfo(foodExpiry)
+                                foodQuantity.isBlank() -> {
+                                    addError = "Unesi količinu namirnice."
+                                }
 
-                                if (expiryInfo != null) {
+                                foodExpiry.isBlank() -> {
+                                    addError = "Odaberi datum isteka."
+                                }
+
+                                calculateExpiryInfo(foodExpiry) == null -> {
+                                    addError = "Datum nije ispravan."
+                                }
+
+                                else -> {
+                                    val expiryInfo = calculateExpiryInfo(foodExpiry)!!
 
                                     val newFood = FoodEntity(
                                         name = foodName.trim(),
@@ -362,6 +384,7 @@ fun UseByApp(
                                     foodCategory = "Ostalo"
                                     foodQuantity = ""
                                     foodExpiry = ""
+                                    addError = ""
                                     showAddDialog = false
                                 }
                             }
@@ -373,6 +396,12 @@ fun UseByApp(
                 dismissButton = {
                     TextButton(
                         onClick = {
+                            foodName = ""
+                            foodCategory = "Ostalo"
+                            foodQuantity = ""
+                            foodExpiry = ""
+                            addError = ""
+
                             showAddDialog = false
                         }
                     ) {
@@ -401,6 +430,8 @@ fun UseByApp(
                 onDismissRequest = {
                     showEditDialog = false
                     selectedFood = null
+                    showEditDatePicker = false
+                    editError = ""
                 },
                 title = {
                     Text("Uredi namirnicu")
@@ -448,6 +479,14 @@ fun UseByApp(
                             modifier = Modifier.fillMaxWidth(),
                             singleLine = true
                         )
+
+                        if (editError.isNotEmpty()) {
+                            Text(
+                                text = editError,
+                                color = MaterialTheme.colorScheme.error,
+                                style = MaterialTheme.typography.bodySmall
+                            )
+                        }
                     }
                 },
                 confirmButton = {
@@ -455,19 +494,39 @@ fun UseByApp(
                         onClick = {
                             val expiryInfo = calculateExpiryInfo(editExpiry)
 
-                            if (editName.isNotBlank() && expiryInfo != null) {
-                                val updatedFood = food.copy(
-                                    name = editName.trim(),
-                                    category = editCategory,
-                                    quantity = editQuantity.trim(),
-                                    expiryDate = editExpiry,
-                                    status = expiryInfo.second
-                                )
+                            when {
+                                editName.isBlank() -> {
+                                    editError = "Unesi naziv namirnice."
+                                }
 
-                                foodViewModel.updateFood(updatedFood)
+                                editQuantity.isBlank() -> {
+                                    editError = "Unesi količinu namirnice."
+                                }
 
-                                showEditDialog = false
-                                selectedFood = null
+                                editExpiry.isBlank() -> {
+                                    editError = "Odaberi datum isteka."
+                                }
+
+                                expiryInfo == null -> {
+                                    editError = "Datum nije ispravan."
+                                }
+
+                                else -> {
+                                    val updatedFood = food.copy(
+                                        name = editName.trim(),
+                                        category = editCategory,
+                                        quantity = editQuantity.trim(),
+                                        expiryDate = editExpiry,
+                                        status = expiryInfo!!.second
+                                    )
+
+                                    foodViewModel.updateFood(updatedFood)
+
+                                    showEditDialog = false
+                                    selectedFood = null
+                                    showEditDatePicker = false
+                                    editError = ""
+                                }
                             }
                         }
                     ) {
@@ -479,6 +538,8 @@ fun UseByApp(
                         onClick = {
                             showEditDialog = false
                             selectedFood = null
+                            showEditDatePicker = false
+                            editError = ""
                         }
                     ) {
                         Text("Odustani")
