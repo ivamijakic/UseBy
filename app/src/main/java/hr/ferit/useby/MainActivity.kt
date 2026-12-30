@@ -4,6 +4,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -32,6 +33,7 @@ import hr.ferit.useby.data.database.FoodDatabase
 import hr.ferit.useby.ui.viewmodel.FoodViewModel
 import hr.ferit.useby.ui.viewmodel.FoodViewModelFactory
 import hr.ferit.useby.data.database.FoodEntity
+import hr.ferit.useby.SettingsScreen
 
 data class NavigationItem(
     val title: String,
@@ -53,8 +55,32 @@ class MainActivity : ComponentActivity() {
         )[FoodViewModel::class.java]
 
         setContent {
-            AppTheme {
-                UseByApp(foodViewModel)
+            var themeMode by remember {
+                mutableStateOf(
+                    getSharedPreferences("useby_settings", MODE_PRIVATE)
+                        .getString("theme_mode", "system") ?: "system"
+                )
+            }
+
+            val darkTheme = when (themeMode) {
+                "light" -> false
+                "dark" -> true
+                else -> isSystemInDarkTheme()
+            }
+
+            AppTheme(darkTheme = darkTheme) {
+                UseByApp(
+                    foodViewModel = foodViewModel,
+                    themeMode = themeMode,
+                    onThemeModeChange = { newMode ->
+                        themeMode = newMode
+
+                        getSharedPreferences("useby_settings", MODE_PRIVATE)
+                            .edit()
+                            .putString("theme_mode", newMode)
+                            .apply()
+                    }
+                )
             }
         }
     }
@@ -93,7 +119,9 @@ fun calculateExpiryInfo(dateText: String): Pair<String, String>? {
 
 @Composable
 fun UseByApp(
-    foodViewModel: FoodViewModel
+    foodViewModel: FoodViewModel,
+    themeMode: String,
+    onThemeModeChange: (String) -> Unit
 ) {
     val databaseFoodItems by foodViewModel.allFoodItems.collectAsState()
 
@@ -233,9 +261,10 @@ fun UseByApp(
                 }
             )
 
-            2 -> Text(
-                text = "Postavke",
-                modifier = Modifier.padding(innerPadding)
+            2 -> SettingsScreen(
+                modifier = Modifier.padding(innerPadding),
+                themeMode = themeMode,
+                onThemeModeChange = onThemeModeChange
             )
         }
         if (showAddDialog) {
