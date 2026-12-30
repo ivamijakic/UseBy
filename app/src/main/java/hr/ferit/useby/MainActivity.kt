@@ -34,6 +34,10 @@ import hr.ferit.useby.ui.viewmodel.FoodViewModel
 import hr.ferit.useby.ui.viewmodel.FoodViewModelFactory
 import hr.ferit.useby.data.database.FoodEntity
 import hr.ferit.useby.SettingsScreen
+import androidx.work.ExistingPeriodicWorkPolicy
+import androidx.work.PeriodicWorkRequestBuilder
+import androidx.work.WorkManager
+import java.util.concurrent.TimeUnit
 
 data class NavigationItem(
     val title: String,
@@ -44,6 +48,20 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+
+        NotificationHelper.createNotificationChannel(this)
+
+        val notificationWork =
+            PeriodicWorkRequestBuilder<ExpiryNotificationWorker>(
+                24, TimeUnit.HOURS
+            ).build()
+
+        WorkManager.getInstance(applicationContext)
+            .enqueueUniquePeriodicWork(
+                "expiry_notification_work",
+                ExistingPeriodicWorkPolicy.KEEP,
+                notificationWork
+            )
 
         val database = FoodDatabase.getDatabase(applicationContext)
         val repository = FoodRepository(database.foodDao())
